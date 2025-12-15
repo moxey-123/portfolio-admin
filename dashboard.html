@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Admin Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+/* ---------------- Global ---------------- */
+* { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+body { display: flex; height: 100vh; background: #f4f6fb; color: #333; overflow: hidden; }
+button { cursor: pointer; transition: all 0.3s ease; }
+
+/* ---------------- Sidebar ---------------- */
+.sidebar {
+  width: 240px;
+  background: linear-gradient(180deg, #1a73e8, #4facfe);
+  color: #fff;
+  padding: 2rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  box-shadow: 2px 0 15px rgba(0,0,0,0.1);
+}
+.sidebar h2 { text-align: center; font-size: 1.8rem; margin-bottom: 2rem; letter-spacing: 1px; }
+.sidebar button {
+  width: 100%;
+  padding: 0.9rem;
+  margin: 0.3rem 0;
+  border: none;
+  border-radius: 10px;
+  font-weight: 600;
+  background: rgba(255,255,255,0.1);
+  color: #fff;
+}
+.sidebar button:hover { background: rgba(255,255,255,0.3); transform: translateX(5px); }
+.logout { background: #e53935 !important; }
+
+/* ---------------- Main Content ---------------- */
+.main {
+  flex: 1;
+  padding: 2.5rem 3rem;
+  overflow-y: auto;
+  scroll-behavior: smooth;
+}
+.main h2 { font-size: 2rem; margin-bottom: 1rem; color: #1a73e8; }
+.main p { font-size: 1rem; margin-bottom: 2rem; }
+
+/* ---------------- Cards ---------------- */
+.card {
+  background: #fff;
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+  border-radius: 12px;
+  box-shadow: 0 8px 25px rgba(0,0,0,0.08);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  animation: fadeInUp 0.6s ease;
+}
+.card:hover { transform: translateY(-5px); box-shadow: 0 12px 35px rgba(0,0,0,0.15); }
+.card button {
+  background: #e53935;
+  color: #fff;
+  border: none;
+  padding: 0.5rem 0.8rem;
+  border-radius: 6px;
+  font-weight: 600;
+}
+.card img { width: 100%; border-radius: 8px; margin: 0.5rem 0; transition: transform 0.3s ease; }
+.card img:hover { transform: scale(1.05); }
+
+/* ---------------- Add Project Form ---------------- */
+#add-project-form {
+  background: #fff;
+  padding: 1.8rem;
+  border-radius: 12px;
+  margin-bottom: 2rem;
+  box-shadow: 0 8px 25px rgba(0,0,0,0.08);
+  animation: fadeIn 0.8s ease;
+}
+#add-project-form input {
+  width: 100%;
+  padding: 0.6rem;
+  margin: 0.5rem 0;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+  font-size: 0.95rem;
+  transition: 0.3s;
+}
+#add-project-form input:focus { border-color: #1a73e8; outline: none; }
+#add-project-form button {
+  padding: 0.7rem 1.2rem;
+  background: #1a73e8;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  margin-top: 0.5rem;
+}
+#add-project-form button:hover { background: #2563eb; transform: translateY(-2px); }
+#form-status { margin-top: 0.5rem; font-weight: 600; text-align: center; }
+
+/* ---------------- Animations ---------------- */
+@keyframes fadeIn { 0% { opacity: 0; transform: translateY(20px); } 100% { opacity: 1; transform: translateY(0); } }
+@keyframes fadeInUp { 0% { opacity: 0; transform: translateY(20px); } 100% { opacity: 1; transform: translateY(0); } }
+
+/* ---------------- Responsive ---------------- */
+@media(max-width: 768px){
+  body { flex-direction: column; }
+  .sidebar { width: 100%; flex-direction: row; justify-content: space-around; padding: 1rem; }
+  .main { padding: 1.5rem; }
+}
+</style>
+</head>
+
+<body>
+
+<script>
+const token = localStorage.getItem("token");
+if(!token){
+  window.location.replace("login.html");
+}
+</script>
+
+<div class="sidebar">
+  <h2>Admin</h2>
+  <button onclick="loadMessages()">Messages</button>
+  <button onclick="loadProjects()">Projects</button>
+  <button class="logout" onclick="logout()">Logout</button>
+</div>
+
+<div class="main" id="content">
+  <h2>Welcome Admin</h2>
+  <p>Select a section</p>
+</div>
+
+<script>
+/* ✅ UPDATED API URL */
+const API = "https://portfolio-backend-qulm.onrender.com/api";
+
+function logout(){
+  localStorage.removeItem("token");
+  window.location.replace("login.html");
+}
+
+// ================= MESSAGES =================
+async function loadMessages(){
+  const res = await fetch(`${API}/messages`,{
+    headers:{ "Authorization":`Bearer ${token}` }
+  });
+  const data = await res.json();
+
+  let html = "<h2>Messages</h2>";
+  data.forEach(m=>{
+    html += `
+      <div class="card">
+        <strong>${m.name}</strong> (${m.email})<br>
+        <p>${m.message}</p>
+        <button onclick="deleteMessage('${m._id}')">Delete</button>
+      </div>`;
+  });
+  document.getElementById("content").innerHTML = html;
+}
+
+async function deleteMessage(id){
+  await fetch(`${API}/messages/${id}`,{
+    method:"DELETE",
+    headers:{ "Authorization":`Bearer ${token}` }
+  });
+  loadMessages();
+}
+
+// ================= PROJECTS =================
+async function loadProjects(){
+  const res = await fetch(`${API}/projects`,{
+    headers:{ "Authorization":`Bearer ${token}` }
+  });
+  const data = await res.json();
+
+  let html = "<h2>Projects</h2>";
+
+  html += `
+    <form id="add-project-form">
+      <input type="text" name="title" placeholder="Project Title" required>
+      <input type="text" name="description" placeholder="Project Description" required>
+      <input type="text" name="image" placeholder="Image URL" required>
+      <input type="text" name="link" placeholder="Live Link (Optional)">
+      <button type="submit">Add Project</button>
+      <p id="form-status"></p>
+    </form>
+  `;
+
+  data.forEach(p=>{
+    html += `
+      <div class="card">
+        <strong>${p.title}</strong>
+        <p>${p.description}</p>
+        <img src="${p.image}" width="100%">
+        <a href="${p.link}" target="_blank">${p.link}</a><br>
+        <button onclick="deleteProject('${p._id}')">Delete</button>
+      </div>`;
+  });
+  document.getElementById("content").innerHTML = html;
+
+  const form = document.getElementById("add-project-form");
+  form.addEventListener("submit", async (e)=>{
+    e.preventDefault();
+    const formData = {
+      title: form.title.value,
+      description: form.description.value,
+      image: form.image.value,
+      link: form.link.value
+    };
+    const status = document.getElementById("form-status");
+    try{
+      const res = await fetch(`${API}/projects`,{
+        method:"POST",
+        headers:{
+          "Content-Type":"application/json",
+          "Authorization":`Bearer ${token}`
+        },
+        body: JSON.stringify(formData)
+      });
+      if(res.ok){
+        status.textContent = "Project added!";
+        status.style.color = "green";
+        form.reset();
+        loadProjects();
+      } else {
+        const err = await res.json();
+        status.textContent = err.message || "Failed to add project";
+        status.style.color = "red";
+      }
+    } catch(err){
+      console.error(err);
+      status.textContent = "Server error";
+      status.style.color = "red";
+    }
+  });
+}
+
+async function deleteProject(id){
+  await fetch(`${API}/projects/${id}`,{
+    method:"DELETE",
+    headers:{ "Authorization":`Bearer ${token}` }
+  });
+  loadProjects();
+}
+</script>
+
+</body>
+</html>
